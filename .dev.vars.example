@@ -1,0 +1,4 @@
+# Local-only settings for `wrangler dev`. Copy to .dev.vars (git-ignored).
+# Keys are SHA-256 hashes of the fake partner keys pk_test_partner_a_7f3k and pk_test_partner_b_9q2m.
+# Generate a hash with: npm run hash-key -- <partner key>
+PARTNERS='{"5afe12fa133c631954f09eda74b8922b1d0c0cec67f2a382d2892204fa88789b":{"partner_id":"partner-a","retailers":["R1","R2"]},"6974c0946d7a0abbc79c2d33b62d6ff1dc59f49b1a053629f79c84deece31a8d":{"partner_id":"partner-b","retailers":["R3"]}}'
