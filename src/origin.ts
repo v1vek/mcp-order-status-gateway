@@ -1,12 +1,4 @@
-export const ORDER_STATUSES = [
-  "placed",
-  "packed",
-  "shipped",
-  "out_for_delivery",
-  "delivered",
-  "cancelled",
-  "returned",
-] as const;
+export const ORDER_STATUSES = ["placed", "packed", "shipped", "out_for_delivery", "delivered", "cancelled", "returned"] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
 // Mirrors an upstream record, including personal data that must never leave the Worker.
