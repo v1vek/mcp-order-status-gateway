@@ -1,0 +1,10 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "sarathi-agent-gateway",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-27",
+  // Required by the agents package (node:async_hooks).
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  "vars": { "ORIGIN_TIMEOUT_MS": "2000" }
+}
