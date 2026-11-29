@@ -1,6 +1,8 @@
 import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
 import { env, exports } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
+import { OrderStatusOutput } from "../src/core";
 import worker from "../src/index";
 import { MOCK_ORDERS, MockOrderOrigin } from "../src/origin";
 
@@ -55,6 +57,13 @@ async function readRpc(res: Response): Promise<{ text: string; rpc: RpcReply }> 
   return { text, rpc: JSON.parse(data.at(-1)!) };
 }
 
+// Tool errors arrive as isError with the JSON error body as the only text content.
+function toolError(rpc: RpcReply): unknown {
+  expect(rpc.result?.isError).toBe(true);
+  expect(rpc.result?.structuredContent).toBeUndefined();
+  return JSON.parse(rpc.result!.content[0]!.text);
+}
+
 async function callTool(args: unknown, opts: { key?: string; era?: Era; headers?: Record<string, string> } = {}) {
   const res = await exports.default.fetch(rpcRequest("tools/call", { name: "get_order_status", arguments: args }, opts));
   return { res, ...(await readRpc(res)) };
@@ -70,6 +79,57 @@ beforeEach(() => {
   logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
 });
 afterEach(() => vi.restoreAllMocks());
+
+// A real SDK client over Streamable HTTP, routed into the Worker under test.
+async function connectClient(mode: "legacy" | { pin: string }) {
+  const transport = new StreamableHTTPClientTransport(new URL(URL_MCP), {
+    requestInit: { headers: { authorization: `Bearer ${KEY_A}` } },
+    fetch: (url, init) => {
+      const req = new Request(url, init);
+      req.headers.set("host", "localhost");
+      return exports.default.fetch(req);
+    },
+  });
+  const client = new Client({ name: "http-test", version: "0.0.0" }, { versionNegotiation: { mode } });
+  await client.connect(transport);
+  return client;
+}
+
+// Strict clients (MCP Inspector, for one) check any structuredContent against the
+// tool's outputSchema, even on error results, so error results must not carry it.
+function assertStrictClientAccepts(result: { structuredContent?: unknown }) {
+  if (result.structuredContent === undefined) return;
+  const check = OrderStatusOutput.safeParse(result.structuredContent);
+  if (!check.success) throw new Error(`structuredContent does not match outputSchema: ${check.error.message}`);
+}
+
+describe.each([
+  ["2025 (initialize)", "legacy" as const],
+  ["2026-07-28", { pin: "2026-07-28" }],
+])("MCP SDK client, %s", (_label, mode) => {
+  it("success: structuredContent matches outputSchema", async () => {
+    const client = await connectClient(mode);
+    const result = await client.callTool({ name: "get_order_status", arguments: { order_ref: R1_ORDER.order_ref, phone_last4: "0001" } });
+    expect(result.isError).toBeFalsy();
+    expect(result.structuredContent).toEqual(EXPECTED_R1);
+    assertStrictClientAccepts(result);
+    await client.close();
+  });
+
+  it.each([
+    ["NOT_FOUND", "SRT-13234231", "No matching order found."],
+    ["ORIGIN_TIMEOUT", "SRT-00000408", "The order service did not respond in time. Please try again later."],
+    ["ORIGIN_ERROR", "SRT-00000500", "The order service is unavailable. Please try again later."],
+  ])("%s: isError with the JSON error body as text, accepted by a strict client", async (code, order_ref, message) => {
+    const client = await connectClient(mode);
+    const result = await client.callTool({ name: "get_order_status", arguments: { order_ref, phone_last4: "0001" } });
+    expect(result.isError).toBe(true);
+    assertStrictClientAccepts(result);
+    expect(result.structuredContent).toBeUndefined();
+    expect(result.content).toEqual([{ type: "text", text: JSON.stringify({ error: { code, message } }) }]);
+    await client.close();
+  });
+});
 
 describe("authentication (T2)", () => {
   it.each([
@@ -115,7 +175,7 @@ describe("MCP tools/call through the Worker", () => {
     const cross = await callTool({ order_ref: R1_ORDER.order_ref, phone_last4: "0001" }, { key: KEY_B });
     const missing = await callTool({ order_ref: "SRT-99999999", phone_last4: "0001" }, { key: KEY_B });
     const notFound = { error: { code: "NOT_FOUND", message: "No matching order found." } };
-    expect(cross.rpc.result).toMatchObject({ isError: true, structuredContent: notFound });
+    expect(toolError(cross.rpc)).toEqual(notFound);
     expect(cross.rpc).toEqual(missing.rpc);
     expect(cross.text).not.toContain("out_of_scope");
     expect(logLines().map((l) => l.not_found_reason)).toEqual(["out_of_scope", "missing"]);
@@ -143,12 +203,12 @@ describe("MCP tools/call through the Worker", () => {
     const started = Date.now();
     const { rpc } = await callTool({ order_ref: "SRT-00000408", phone_last4: "0001" });
     expect(Date.now() - started).toBeLessThan(1000);
-    expect(rpc.result).toMatchObject({ isError: true, structuredContent: { error: { code: "ORIGIN_TIMEOUT" } } });
+    expect(toolError(rpc)).toMatchObject({ error: { code: "ORIGIN_TIMEOUT" } });
   });
 
   it("T6: the raw response for a failing origin leaks no origin detail", async () => {
     const { text, rpc } = await callTool({ order_ref: "SRT-00000500", phone_last4: "0001" });
-    expect(rpc.result).toMatchObject({ isError: true, structuredContent: { error: { code: "ORIGIN_ERROR" } } });
+    expect(toolError(rpc)).toMatchObject({ error: { code: "ORIGIN_ERROR" } });
     for (const leak of ["Upstream", "http", "stack", "OriginError", "    at "]) expect(text).not.toContain(leak);
   });
 

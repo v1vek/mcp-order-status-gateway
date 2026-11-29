@@ -40,8 +40,8 @@ export function buildServer(deps: Deps): McpServer {
         const text = `Order ${order_ref} is ${status} with ${carrier}${eta} (last update ${last_update}).`;
         return { content: [{ type: "text", text }], structuredContent: result.data };
       }
-      const body = errorBody(result.code);
-      return { isError: true, content: [{ type: "text", text: body.error.message }], structuredContent: body };
+      // No structuredContent on errors: strict clients check it against outputSchema even when isError is set.
+      return { isError: true, content: [{ type: "text", text: JSON.stringify(errorBody(result.code)) }] };
     },
   );
 
