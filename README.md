@@ -14,8 +14,8 @@ The origin is mocked and all data is synthetic; "Sarathi Commerce" is a fictiona
 ## Setup
 
 ```sh
-git clone <repository-url> sarathi-agent-gateway
-cd sarathi-agent-gateway
+git clone https://github.com/v1vek/mcp-order-status-gateway.git
+cd mcp-order-status-gateway
 npm install
 cp .dev.vars.example .dev.vars
 ```
