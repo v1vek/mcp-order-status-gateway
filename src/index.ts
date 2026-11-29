@@ -10,8 +10,8 @@ const UNAUTHORIZED = { error: { code: "UNAUTHORIZED", message: "Missing or inval
 const ROUTE_NOT_FOUND = { error: { code: "NOT_FOUND", message: "Not found." } };
 const INTERNAL_ERROR = { error: { code: "INTERNAL_ERROR", message: "Internal server error." } };
 
-const json = (status: number, body: unknown) =>
-  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+const json = (status: number, body: unknown, headers: Record<string, string> = {}) =>
+  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers } });
 
 // Accept a caller's request ID only if it is short and plain, otherwise mint one.
 function requestIdFor(request: Request): string {
@@ -69,7 +69,7 @@ export default {
       const partner = await authenticate(request, env);
       if (!partner) {
         Object.assign(line, { error_code: "UNAUTHORIZED", failure_point: "auth" });
-        return finish(json(401, UNAUTHORIZED));
+        return finish(json(401, UNAUTHORIZED, { "www-authenticate": "Bearer" }));
       }
       line.partner_id = partner.partner_id;
 

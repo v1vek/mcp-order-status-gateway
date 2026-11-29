@@ -142,6 +142,7 @@ describe("authentication (T2)", () => {
     );
     expect(res.status).toBe(401);
     expect(await res.json()).toEqual({ error: { code: "UNAUTHORIZED", message: "Missing or invalid partner credential." } });
+    expect(res.headers.get("www-authenticate")).toBe("Bearer");
     expect(res.headers.get("x-request-id")).toMatch(/^[0-9a-f-]{36}$/);
     expect(originSpy).not.toHaveBeenCalled();
     expect(logLines()).toEqual([expect.objectContaining({ status: 401, outcome: "error", error_code: "UNAUTHORIZED", failure_point: "auth", partner_id: null })]);
