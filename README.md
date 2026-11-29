@@ -334,6 +334,13 @@ Also:
 - Workers testing (Vitest integration): https://developers.cloudflare.com/workers/testing/
 - Workers Logs / observability: https://developers.cloudflare.com/workers/observability/logs/workers-logs/
 - How Workers works: https://developers.cloudflare.com/workers/reference/how-workers-works/
+- MCP authorization: https://developers.cloudflare.com/agents/model-context-protocol/protocol/authorization/
+- Workers OAuth Provider: https://github.com/cloudflare/workers-oauth-provider
+- Web Bot Auth: https://developers.cloudflare.com/bots/reference/bot-verification/web-bot-auth
+- Cloudflare Tunnel: https://developers.cloudflare.com/tunnel
+- Workers VPC: https://developers.cloudflare.com/workers-vpc/
+- Data Localization Suite region support: https://developers.cloudflare.com/data-localization/region-support/
+- Regional Services in India: https://blog.cloudflare.com/regional-services-comes-to-apac/
 - MCP 2026-07-28 release: https://github.com/modelcontextprotocol/modelcontextprotocol/releases/tag/2026-07-28
 
 Where the original design differed from the current docs and packages, the docs won:
