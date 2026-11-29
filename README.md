@@ -310,6 +310,9 @@ verified token props and the tool code would stay the same.
 
 Also:
 
+- **Partner key generation.** Real partner keys must be generated randomly (at least 32 bytes, e.g.
+  `crypto.getRandomValues`) with a `pk_live_` prefix; the `pk_test_` keys here are deliberately simple demo values.
+  Production could use HMAC-SHA-256 with a server-side pepper instead of plain SHA-256.
 - **No per-partner rate limiting.** It would use the Workers rate-limiting binding or a Durable Object, not in-memory
   counters, which are per isolate.
 - **`phone_last4` has only 10,000 combinations.** A determined caller could enumerate it for a known order reference.
