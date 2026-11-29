@@ -45,7 +45,7 @@ export default {
         (logged ??= (async () => {
           if (result) Object.assign(line, fieldsFromResult(result), { order_ref_hash: await orderRefHash(result.order_ref) });
           const outcome = res.status >= 400 || line.error_code || line.failure_point ? "error" : "ok";
-          writeLog({ ...EMPTY_FIELDS, ...line, request_id: requestId, outcome, status: res.status, duration_ms: Date.now() - started });
+          writeLog({ request_id: requestId, ...EMPTY_FIELDS, ...line, outcome, status: res.status, duration_ms: Date.now() - started });
         })());
       let body: ReadableStream | null = null;
       if (res.body) {

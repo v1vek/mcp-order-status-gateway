@@ -29,8 +29,10 @@ export function fieldsFromResult(result: CoreResult) {
   };
 }
 
+// Fixes the key order of the log line; every field is present even when null.
 export const EMPTY_FIELDS = {
-  partner_id: null, tool: null, error_code: null, failure_point: null, not_found_reason: null, order_ref_hash: null,
+  partner_id: null, tool: null, outcome: null, error_code: null, failure_point: null, not_found_reason: null,
+  order_ref_hash: null, status: null, duration_ms: null,
 } as const;
 
 export function writeLog(line: LogLine): void {
